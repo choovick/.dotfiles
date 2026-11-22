@@ -242,3 +242,11 @@ export GRANTED_ENABLE_AUTO_REASSUME=true
 
 # Added by Antigravity CLI installer
 export PATH="/Users/sjc-lp03734/.local/bin:$PATH"
+
+# >>> shared-utils options >>>
+# <<< shared-utils options <<<
+# >>> shared-utils >>>
+if [ -f "$HOME/.shared-utils/init.sh" ]; then
+  . "$HOME/.shared-utils/init.sh"
+fi
+# <<< shared-utils <<<

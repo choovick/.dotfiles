@@ -169,6 +169,8 @@ nvim_navigation = true
 # Stay in terminal mode: a focus command or a single click starts typing in the pane (Tab included).
 auto_enter_terminal_on_focus = "all"
 click_to_type = "single"
+git_dirty = true
+global_session = true
 
 [plugins]
 enabled = ["herdr-splits"]
@@ -223,3 +225,32 @@ key = "prefix+Y"
 type = "shell"
 command = 'f=$(mktemp "${TMPDIR:-/tmp}/tuios-lastcmd.XXXXXX") && /opt/homebrew/bin/tuios capture-pane --last-command > "$f" 2>/dev/null; if [ -s "$f" ]; then /opt/homebrew/bin/tuios popup --width 95% --height 90% -- sh -c "/opt/homebrew/bin/nvim -R +\"normal G\" \"$f\"; rm -f \"$f\""; else rm -f "$f"; fi'
 description = "Last command output in nvim"
+
+[appearance.sidebar.left]
+width = 27
+enabled = true
+
+[appearance.sidebar]
+width = 27
+per_session = false
+position = "left"
+show_counts = true
+show_glyphs = true
+show_numbers = false
+file_icons = true
+file_icon_colors = true
+files_style = "tree"
+enabled = true
+file_actions = true
+group_main = false
+marquee_step_ms = 220
+peek = true
+tooltips = true
+subagent_rows = "tree"
+subagent_collapse = "off"
+header_case = "uppercase"
+row_style = "marker"
+header_style = "auto"
+
+[appearance.sidebar.right]
+width = 27

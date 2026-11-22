@@ -4,6 +4,10 @@ style = "auto"
 
 enter_accept = true
 
+# Make fuzzy history searches case-insensitive.
+[search]
+smart_case = false
+
 # Store failed
 store_failed = true
 
