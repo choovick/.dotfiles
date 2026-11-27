@@ -1,2 +1,3 @@
 appearance:
   layout: sidebar_hidden
+  colorscheme: gruvbox-dark-hard

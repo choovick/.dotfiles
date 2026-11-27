@@ -22,3 +22,10 @@ records = true
 enabled = true
 width = "100%"
 height = "80%"
+
+[threads]
+enabled = true
+
+[daemon]
+enabled = true
+autostart = true
