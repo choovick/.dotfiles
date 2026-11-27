@@ -328,9 +328,9 @@ keymap.set("n", "<leader>ad", ":DiffLastTwo<CR>", { desc = "Compare Last Two Buf
 -- add action to toggle word wrap
 keymap.set("n", "<leader>aw", "<cmd>set wrap!<CR>", { desc = "Toggle word wrap" })
 
--- Create a new mux pane (tmux, Herdr or TUIOS) with cwd or buffer directory.
+-- Create a new mux pane (tmux, Herdr, TUIOS or Rex) with cwd or buffer directory.
 -- Args: vc|hc|vb|hb — v/h = stacked/side-by-side, c/b = cwd/buffer dir.
--- Dispatches via config.mux (DOTFILES_MUX override → TUIOS → HERDR_ENV → TMUX).
+-- Dispatches via config.mux (DOTFILES_MUX override → TUIOS → HERDR_ENV → TMUX → REX_BLOCK).
 vim.api.nvim_create_user_command("MuxNewPaneDir", function(arg)
   local argStr = arg.args
   if not (argStr == "vc" or argStr == "hc" or argStr == "vb" or argStr == "hb") then
@@ -378,12 +378,25 @@ vim.api.nvim_create_user_command("MuxNewPaneDir", function(arg)
     -- split-window has no --cwd flag; cd the new pane's shell into the requested directory.
     vim.fn.system({ "tuios", "send-text", "-w", pane.window_id, "cd " .. quoted_dir .. "\n" })
     print("Created new tuios pane in directory " .. dir)
+  elseif mux == "rex" then
+    -- rex: below = stacked (tmux -v), right = side-by-side (tmux -h); -b splits nvim's own pane
+    local rex = vim.fn.exepath("rex")
+    if rex == "" then
+      rex = (vim.env.REX_BIN_DIR or "") .. "/rex"
+    end
+    local direction = is_vertical and "below" or "right"
+    local out = vim.fn.system({ rex, "split", "-b", vim.env.REX_BLOCK, "--split", direction, "-c", dir })
+    if vim.v.shell_error ~= 0 then
+      print("rex split failed: " .. vim.trim(out))
+      return
+    end
+    print("Created new rex pane in directory " .. dir)
   else
-    print("Not inside tmux, Herdr or TUIOS (set DOTFILES_MUX or open a mux session)")
+    print("Not inside tmux, Herdr, TUIOS or Rex (set DOTFILES_MUX or open a mux session)")
   end
 end, {
   nargs = 1,
-  desc = "Create a new tmux/Herdr/TUIOS pane with the current file's directory or current working directory",
+  desc = "Create a new tmux/Herdr/TUIOS/Rex pane with the current file's directory or current working directory",
 })
 
 -- Keep legacy command name as an alias
@@ -391,7 +404,7 @@ vim.api.nvim_create_user_command("TmuxNewPaneDir", function(arg)
   vim.cmd("MuxNewPaneDir " .. arg.args)
 end, {
   nargs = 1,
-  desc = "Alias for MuxNewPaneDir (tmux/Herdr/TUIOS)",
+  desc = "Alias for MuxNewPaneDir (tmux/Herdr/TUIOS/Rex)",
 })
 
 -- sV / sH: mux pane from buffer directory (tmux or Herdr via mux detector)

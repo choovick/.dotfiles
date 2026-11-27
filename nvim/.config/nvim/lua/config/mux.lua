@@ -1,15 +1,15 @@
--- Terminal multiplexer detection for tmux / Herdr / TUIOS coexistence.
--- Priority (innermost first): vim.g.dotfiles_mux | DOTFILES_MUX override → TUIOS → HERDR_ENV → TMUX → none
+-- Terminal multiplexer detection for tmux / Herdr / TUIOS / Rex coexistence.
+-- Priority (innermost first): vim.g.dotfiles_mux | DOTFILES_MUX override → TUIOS → HERDR_ENV → TMUX → REX_BLOCK → none
 -- TUIOS panes also export HERDR_ENV=1 (herdr emulation), so TUIOS must be checked before Herdr.
 
 local M = {}
 
----@return "tuios"|"herdr"|"tmux"|"none"
+---@return "tuios"|"herdr"|"tmux"|"rex"|"none"
 function M.detect()
   local override = vim.g.dotfiles_mux or vim.env.DOTFILES_MUX
   if type(override) == "string" and override ~= "" then
     override = override:lower()
-    if override == "tuios" or override == "herdr" or override == "tmux" then
+    if override == "tuios" or override == "herdr" or override == "tmux" or override == "rex" then
       return override
     end
   end
@@ -30,6 +30,11 @@ function M.detect()
     return "tmux"
   end
 
+  -- Rex is the outer terminal app, so it comes last: a mux running inside a Rex pane wins.
+  if vim.env.REX_BLOCK and vim.env.REX_BLOCK ~= "" then
+    return "rex"
+  end
+
   return "none"
 end
 
@@ -46,6 +51,11 @@ end
 ---@return boolean
 function M.is_tmux()
   return M.detect() == "tmux"
+end
+
+---@return boolean
+function M.is_rex()
+  return M.detect() == "rex"
 end
 
 return M
