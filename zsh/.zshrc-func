@@ -412,6 +412,7 @@ eks-ctx-all() {
 }
 
 # Jump between git worktrees (fzf picker), keeping the current subdirectory when it exists in the target
+alias cdt='wtj'
 wtj() {
   local top rel dir target
   top=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "Not in a git repo" >&2; return 1; }
