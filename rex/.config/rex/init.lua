@@ -35,3 +35,4 @@ rex.bind("cmd+ctrl+;", "pane.balance")
 
 -- Cmd+I: View Activity… (jump to a program that is working, blocked, failed or done). Rex has no default for it.
 rex.bind("cmd+i", "pane.view_activity")
+require("rexdiff")
