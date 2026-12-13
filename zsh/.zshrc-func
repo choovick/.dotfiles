@@ -213,6 +213,87 @@ function split-folders-tuios() {
   cd "${folder_arr[1]}"
 }
 
+# helper function to split folders in Rex panes
+function split-folders-rex() {
+  # Must run inside a Rex pane (REX_BLOCK is the pane to split from).
+  if [[ -z "$REX_BLOCK" ]]; then
+    echo "Not inside a Rex session. Exiting."
+    return 1
+  fi
+  if ! command -v jq >/dev/null; then
+    echo "jq is required to parse rex output. Exiting."
+    return 1
+  fi
+
+  # Select folders: from stdin when piped, otherwise fzf
+  local folders
+  folders=$(_split_folders_pick)
+
+  echo "Selected folders: $folders"
+
+  if [[ -z "$folders" ]]; then
+    echo "No folders selected. Exiting."
+    return 1
+  fi
+
+  # Collect selected folders into an array (zsh arrays are 1-based).
+  local -a folder_arr
+  local folder
+  while IFS= read -r folder; do
+    folder_arr+=("$folder")
+  done <<<"$folders"
+  local count=${#folder_arr[@]}
+
+  # Near-square grid, same shape as split-folders-herdr: cols = ceil(sqrt(count)),
+  # the first (count % cols) columns get one extra row.
+  local cols=$(awk -v n="$count" 'BEGIN { print int(sqrt(n) + 0.9999) }')
+  local base_rows=$((count / cols))
+  local extra=$((count % cols))
+
+  local -a rows_per_col start_idx col_panes
+  local s=1 c r
+  for ((c = 1; c <= cols; c++)); do
+    rows_per_col+=($((base_rows + (c <= extra ? 1 : 0))))
+    start_idx+=($s)
+    s=$((s + rows_per_col[c]))
+  done
+
+  # The current pane becomes the top-left cell. Build columns left to right by splitting
+  # the last column to its right: the new pane takes (k-1)/k of it, where k is the number
+  # of columns still to fit, so every column ends up the same width.
+  col_panes+=("$REX_BLOCK")
+  local k pct new_pane anchor
+  for ((c = 2; c <= cols; c++)); do
+    k=$((cols - c + 2))
+    pct=$((100 * (k - 1) / k))
+    new_pane=$(rex split -b "${col_panes[-1]}" --split=right --ratio "$pct" \
+      -c "${folder_arr[${start_idx[$c]}]}" --focus=false --json | jq -r '.block_ids[0] // empty')
+    if [[ -z "$new_pane" ]]; then
+      echo "Failed to create pane for column $c. Aborting."
+      return 1
+    fi
+    col_panes+=("$new_pane")
+  done
+
+  # Split each column into its rows top to bottom the same way, splitting the last row below.
+  for ((c = 1; c <= cols; c++)); do
+    anchor="${col_panes[$c]}"
+    for ((r = 2; r <= rows_per_col[c]; r++)); do
+      k=$((rows_per_col[c] - r + 2))
+      pct=$((100 * (k - 1) / k))
+      anchor=$(rex split -b "$anchor" --split=below --ratio "$pct" \
+        -c "${folder_arr[$((start_idx[c] + r - 1))]}" --focus=false --json | jq -r '.block_ids[0] // empty')
+      if [[ -z "$anchor" ]]; then
+        echo "Failed to create row $r in column $c. Aborting."
+        return 1
+      fi
+    done
+  done
+
+  # Current pane is the top-left cell: move it to the first folder.
+  cd "${folder_arr[1]}"
+}
+
 # split folders in panes of whichever multiplexer we are in (same detection order as nvim's config/mux.lua)
 function split-folders() {
   # TUIOS panes also export HERDR_ENV=1 (herdr emulation), so check TUIOS first.
@@ -223,8 +304,11 @@ function split-folders() {
     split-folders-herdr "$@"
   elif [[ -n "$TMUX" ]]; then
     split-folders-tmux "$@"
+  # Rex is the outer terminal app, so it comes last: a mux running inside a Rex pane wins.
+  elif [[ -n "$REX_BLOCK" ]]; then
+    split-folders-rex "$@"
   else
-    echo "Not inside TUIOS, herdr or tmux. Exiting."
+    echo "Not inside TUIOS, herdr, tmux or Rex. Exiting."
     return 1
   fi
 }
