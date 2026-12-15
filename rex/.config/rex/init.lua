@@ -36,3 +36,10 @@ rex.bind("cmd+ctrl+;", "pane.balance")
 -- Cmd+I: View Activity… (jump to a program that is working, blocked, failed or done). Rex has no default for it.
 rex.bind("cmd+i", "pane.view_activity")
 require("rexdiff")
+
+-- Floating tool panes: the key opens the tool in the focused pane's directory, the next press hides it
+-- (it keeps running). Cmd+Shift+G replaces Rex's default Go to Directory… / Find Previous.
+local float = require("float_toggle")
+float({ name = "lazygit", command = { "lazygit" }, key = "cmd+shift+g" })
+float({ name = "yazi", command = { "yazi" }, key = "cmd+shift+e" })
+float({ name = "btop", command = { "btop" }, key = "cmd+shift+o", cwd = false })
