@@ -16,22 +16,24 @@ rex.bind("cmd+alt+shift+j", "pane.move.down")
 rex.bind("cmd+alt+shift+k", "pane.move.up")
 rex.bind("cmd+alt+shift+l", "pane.move.right")
 
--- Resize by edge: Cmd+Ctrl+hjkl push that edge of the focused pane out (grow),
--- Cmd+Ctrl+yuio (the row above) pull the same edge back in (shrink). Cmd+Ctrl+; balances splits.
--- Cmd+Ctrl+i replaces Rex's default "Insert Path…" (still in the command palette).
+-- Resize by edge: each edge of the focused pane has a key pair laid out around it on the keyboard;
+-- the outer key pushes that edge out (grow), the inner key pulls it back in (shrink):
+--   left: h grow / j shrink     right: ; grow / l shrink
+--   top:  8 grow / i shrink     bottom: , grow / k shrink
+-- Cmd+Ctrl+u balances splits. Cmd+Ctrl+i replaces Rex's default "Insert Path…" (still in the command palette).
 require("resize_edge") -- defines the resize_edge action
 
 local RESIZE_KEYS = {
-  { grow = "h", shrink = "y", edge = "left" },
-  { grow = "j", shrink = "u", edge = "bottom" },
-  { grow = "k", shrink = "i", edge = "top" },
-  { grow = "l", shrink = "o", edge = "right" },
+  { grow = "h", shrink = "j", edge = "left" },
+  { grow = ";", shrink = "l", edge = "right" },
+  { grow = "8", shrink = "i", edge = "top" },
+  { grow = ",", shrink = "k", edge = "bottom" },
 }
 for _, k in ipairs(RESIZE_KEYS) do
   rex.bind("cmd+ctrl+" .. k.grow, "resize_edge", { edge = k.edge, grow = true })
   rex.bind("cmd+ctrl+" .. k.shrink, "resize_edge", { edge = k.edge, grow = false })
 end
-rex.bind("cmd+ctrl+;", "pane.balance")
+rex.bind("cmd+ctrl+u", "pane.balance")
 
 -- Cmd+I: View Activity… (jump to a program that is working, blocked, failed or done). Rex has no default for it.
 rex.bind("cmd+i", "pane.view_activity")
